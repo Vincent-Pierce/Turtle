@@ -1,6 +1,7 @@
 #pragma once
 #include <cmath>
 #include <stdexcept>
+#include <vector>
 #include "Position.h"
 #include "Direction.h"
 #include "Pen.h"
@@ -8,6 +9,13 @@
 class Turtle
 {
     public:
+        struct Segment {
+            double startX;
+            double startY;
+            double endX;
+            double endY;
+        };
+
         Turtle() : position(0.0, 0.0), direction(0.0, 1.0) {}
         Turtle(const Position& position, const Direction& direction) : position(position), direction(direction) {}
 
@@ -17,8 +25,11 @@ class Turtle
                 throw std::invalid_argument("Steps must be positive");
             }
             pen.down();
+            const double startX = position.getX();
+            const double startY = position.getY();
             position.setX(position.getX() + direction.getXDelta() * steps);
             position.setY(position.getY() + direction.getYDelta() * steps);
+            segments.push_back({startX, startY, position.getX(), position.getY()});
         }
 
         void move(double steps)
@@ -53,9 +64,11 @@ class Turtle
         const Position& getPosition() const { return position; }
         const Direction& getDirection() const { return direction; }
         const Pen& getPen() const { return pen; }
+        const std::vector<Segment>& getSegments() const { return segments; }
 
     private:
         Position position;
         Direction direction;
         Pen pen;
+        std::vector<Segment> segments;
 };

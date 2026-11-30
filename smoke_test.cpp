@@ -1,7 +1,11 @@
 #include <gtest/gtest.h>
 #include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <stdexcept>
-#include "Turtle.h"
+#include "Turtle/Turtle.h"
+#include "Parser/Interpreter.h"
 #include "ForwardCommand.h"
 #include "MoveCommand.h"
 #include "TurnCommand.h"
@@ -123,4 +127,67 @@ TEST(CommandPatternTest, ExecutingCommands)
     ResizeCommand sz(0.5);
     sz.execute(turtle);
     EXPECT_NEAR(turtle.getDirection().getXDelta(), -0.5, 1e-9);
+}
+
+TEST(InterpreterTest, InterpretsPolygonTextFile)
+{
+    const auto polygonFile =
+        std::filesystem::path(__FILE__).parent_path() / "tests" / "POLYGON";
+    auto svgFile = polygonFile;
+    svgFile.replace_extension(".svg");
+    Turtle turtle;
+
+    Interpreter(polygonFile.string()).interpret(turtle);
+
+    EXPECT_NEAR(turtle.getPosition().getX(), 0.0, 1e-9);
+    EXPECT_NEAR(turtle.getPosition().getY(), 0.0, 1e-9);
+    EXPECT_NEAR(turtle.getDirection().getXDelta(), 0.0, 1e-9);
+    EXPECT_NEAR(turtle.getDirection().getYDelta(), 1.0, 1e-9);
+    EXPECT_TRUE(turtle.getPen().isDown());
+
+    std::ifstream svg(svgFile);
+    ASSERT_TRUE(svg);
+    const std::string content(
+        (std::istreambuf_iterator<char>(svg)),
+        std::istreambuf_iterator<char>());
+    std::size_t lineCount = 0;
+    for (std::size_t position = 0;
+         (position = content.find("<line ", position)) != std::string::npos;
+         position += 6) {
+        ++lineCount;
+    }
+    EXPECT_NE(content.find("<svg "), std::string::npos);
+    EXPECT_EQ(lineCount, 5);
+}
+
+TEST(InterpreterTest, InterpretsStarTextFile)
+{
+    const auto starFile =
+        std::filesystem::path(__FILE__).parent_path() / "tests" / "STAR";
+    auto svgFile = starFile;
+    svgFile.replace_extension(".svg");
+    Turtle turtle;
+
+    Interpreter(starFile.string()).interpret(turtle);
+
+    EXPECT_NEAR(turtle.getPosition().getX(), 0.0, 1e-9);
+    EXPECT_NEAR(turtle.getPosition().getY(), 0.0, 1e-9);
+    EXPECT_NEAR(turtle.getDirection().getXDelta(), 0.0, 1e-9);
+    EXPECT_NEAR(turtle.getDirection().getYDelta(), 1.0, 1e-9);
+    EXPECT_EQ(turtle.getSegments().size(), 5);
+    EXPECT_TRUE(turtle.getPen().isDown());
+
+    std::ifstream svg(svgFile);
+    ASSERT_TRUE(svg);
+    const std::string content(
+        (std::istreambuf_iterator<char>(svg)),
+        std::istreambuf_iterator<char>());
+    std::size_t lineCount = 0;
+    for (std::size_t position = 0;
+         (position = content.find("<line ", position)) != std::string::npos;
+         position += 6) {
+        ++lineCount;
+    }
+    EXPECT_NE(content.find("<svg "), std::string::npos);
+    EXPECT_EQ(lineCount, 5);
 }
