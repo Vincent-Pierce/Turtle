@@ -1,86 +1,77 @@
 @startuml
-title Turtle Graphics - Class Diagram
-
-skinparam classAttributeIconSize 0
-
-class Parser {
-    + parse(filePath: const std::string&): std::unique_ptr<Node>
-}
-
-class Node {
-    - command: std::unique_ptr<Command>
-    - next: std::unique_ptr<Node>
-}
-
-class Interpreter {
-    + execute(root: const Node&, turtle: Turtle&): void
-}
-
-interface Command {
-    + execute(turtle: Turtle&): void
-}
-
-class MoveCommand {
-    - steps: int 
-    + execute(turtle: Turtle&): void
-}
-
-class ForwardCommand {
-    - steps: int
-    + execute(turtle: Turtle&): void
-}
-
-class TurnCommand {
-    - angle: double
-    + execute(turtle: Turtle&): void
-}
-
-class DrawCommand {
-    + execute(turtle: Turtle&): void
-}
-
 class Turtle {
-    - position: Position
-    - direction: Direction
-    - pen: Pen
-    + forward(steps: int): void
-    + move(steps: int): void
-    + turn(angle: double): void
-    + draw(): void
-}
-
-class Direction {
-    + x: double
-    + y: double
+  - position: Position
+  - direction: Direction
+  - pen: Pen
+  + Turtle()
+  + Turtle(position: Position, direction: Direction)
+  + forward(steps: double)
+  + move(steps: double)
+  + turn(angle: double)
+  + resize(scale: double)
 }
 
 class Position {
-    + x: double
-    + y: double
+  - x: double
+  - y: double
+  + Position()
+  + Position(x: double, y: double)
+  + getX(): double
+  + getY(): double
+}
+
+class Direction {
+  - x_delta: double
+  - y_delta: double
+  + Direction()
+  + Direction(x_delta: double, y_delta: double)
+  + getXDelta(): double
+  + getYDelta(): double
 }
 
 class Pen {
-    - color: std::string
-    - width: int
-    - down: bool
+  - is_down: bool
+  + Pen()
+  + down()
+  + up()
+  + isDown(): bool
 }
 
-class Canvas {
-    + drawLine(from: Position, to: Position): void
+interface Command {
+  + {abstract} execute(turtle: Turtle&)
 }
 
-Parser ..> Node : creates root
-Interpreter ..> Node : traverses
-Interpreter ..> Turtle : executes commands on
-Command <|.. MoveCommand
-Command <|.. ForwardCommand
-Command <|.. TurnCommand
-Command <|.. DrawCommand
-Command ..> Turtle : operates on
-ForwardCommand ..> Turtle : moves and draws
-MoveCommand ..> Turtle : repositions without drawing
+class ForwardCommand {
+  - steps: double
+  + ForwardCommand(steps: double)
+  + execute(turtle: Turtle&)
+}
+
+class MoveCommand {
+  - steps: double
+  + MoveCommand(steps: double)
+  + execute(turtle: Turtle&)
+}
+
+class TurnCommand {
+  - angle: double
+  + TurnCommand(angle: double)
+  + execute(turtle: Turtle&)
+}
+
+class ResizeCommand {
+  - scale: double
+  + ResizeCommand(scale: double)
+  + execute(turtle: Turtle&)
+}
+
+Command <|-- ForwardCommand
+Command <|-- MoveCommand
+Command <|-- TurnCommand
+Command <|-- ResizeCommand
+
 Turtle *-- Position
 Turtle *-- Direction
 Turtle *-- Pen
-Turtle --> Canvas : draws on
+
 @enduml

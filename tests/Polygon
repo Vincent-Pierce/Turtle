@@ -1,0 +1,6 @@
+N = 5
+POLYGON N
+REPEAT N [
+    FORWARD 1
+    TURN 720/N 
+]

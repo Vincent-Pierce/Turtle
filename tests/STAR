@@ -1,0 +1,6 @@
+N = 5
+STAR N
+REPEAT N [
+    FORWARD 1
+    TURN 360/N
+]

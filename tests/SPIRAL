@@ -1,0 +1,7 @@
+N = 25, A = 15, S = 1.05
+SPIRAL N, A, S
+REPEAT N [
+    FORWARD 1
+    TURN A
+    RESIZE S
+]

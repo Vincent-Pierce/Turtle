@@ -1,44 +1,32 @@
-cmake_minimum_required(VERSION 3.20)
-
+cmake_minimum_required(VERSION 3.14)
 project(TurtleGraphics LANGUAGES CXX)
 
-include(CTest)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_program(PLANTUML_EXECUTABLE NAMES plantuml)
+# Define our library target (interface since it is header-only)
+add_library(turtle_lib INTERFACE)
+target_include_directories(turtle_lib INTERFACE
+    ${CMAKE_CURRENT_SOURCE_DIR}/inc
+    ${CMAKE_CURRENT_SOURCE_DIR}/inc/command
+)
 
-if(PLANTUML_EXECUTABLE)
-    set(TURTLE_DIAGRAM "${CMAKE_CURRENT_BINARY_DIR}/diagrams/turtle.svg")
+# Fetch GoogleTest
+include(FetchContent)
+FetchContent_Declare(
+  googletest
+  URL https://github.com/google/googletest/archive/refs/tags/v1.14.0.zip
+)
+# For Windows: Prevent overriding the parent project's compiler/linker settings
+set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(googletest)
 
-    add_custom_command(
-        OUTPUT "${TURTLE_DIAGRAM}"
-        COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/diagrams"
-        COMMAND "${PLANTUML_EXECUTABLE}" -tsvg -o "${CMAKE_CURRENT_BINARY_DIR}/diagrams"
-                "${CMAKE_CURRENT_SOURCE_DIR}/turtle.puml"
-        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/turtle.puml"
-        COMMENT "Generating turtle class diagram"
-        VERBATIM
-    )
-    add_custom_target(class_diagram DEPENDS "${TURTLE_DIAGRAM}")
-else()
-    message(STATUS "PlantUML not found; install it to enable the class_diagram target")
-endif()
-
-if(BUILD_TESTING)
-    include(FetchContent)
-
-    FetchContent_Declare(
-        googletest
-        URL https://github.com/google/googletest/archive/refs/tags/v1.16.0.zip
-        DOWNLOAD_EXTRACT_TIMESTAMP TRUE
-    )
-    FetchContent_MakeAvailable(googletest)
-
-    add_executable(turtle_graphics_tests
-        tests/smoke_test.cpp
-    )
-    target_compile_features(turtle_graphics_tests PRIVATE cxx_std_17)
-    target_link_libraries(turtle_graphics_tests PRIVATE GTest::gtest_main)
-
-    include(GoogleTest)
-    gtest_discover_tests(turtle_graphics_tests)
-endif()
+# Enable testing and add test target
+enable_testing()
+add_executable(smoke_test smoke_test.cpp)
+target_link_libraries(smoke_test PRIVATE
+    turtle_lib
+    gtest_main
+)
+include(GoogleTest)
+gtest_discover_tests(smoke_test)

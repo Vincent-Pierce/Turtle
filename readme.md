@@ -14,10 +14,16 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-## Run the initial script
+## Run the interpreter
+
+To run the turtle graphics interpreter with a command file (e.g. `sample.txt`):
 
 ```sh
-./scripts/run.sh
+build/Debug/turtle_interpreter sample.txt
+```
+On Linux/macOS:
+```sh
+./build/turtle_interpreter sample.txt
 ```
 
 ## Generate the class diagram
@@ -33,12 +39,10 @@ cmake --build build --target class_diagram
 The SVG is generated at `build/diagrams/turtle.svg` from `turtle.puml`.
 PlantUML is optional, so the C++ build and tests remain available without it.
 
-Exploration of SOLID principles, and Design Pattenrs from Gang of Four. 
+Exploration of SOLID principles, and Design Patterns from Gang of Four. 
 
 ## Class Diagram 
 ![Turtle Graphics UML](turtle.png)
 
-
-##
-Resources 
+## Resources 
 https://www.cs.wustl.edu/~taoju/research/TurtlesforCADRevised.pdf
