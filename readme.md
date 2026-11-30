@@ -44,5 +44,35 @@ Exploration of SOLID principles, and Design Patterns from Gang of Four.
 ## Class Diagram 
 ![Turtle Graphics UML](turtle.png)
 
+## Examples
+![Star](STAR.svg)
+```text
+N = 5
+STAR N
+REPEAT N [
+    FORWARD 1
+    TURN 720/N
+]
+```
+
+![POLYGON](POLYGON.svg)
+```text
+N = 5
+POLYGON N
+REPEAT N [
+    FORWARD 1
+    TURN 360/N 
+]
+```
+![Spiral](SPIRAL.svg)
+```text
+N = 50, A = 72, S = 0.90
+SPIRAL N, A, S
+REPEAT N [
+    FORWARD 1
+    TURN A
+    RESIZE S
+]
+```
 ## Resources 
 https://www.cs.wustl.edu/~taoju/research/TurtlesforCADRevised.pdf
