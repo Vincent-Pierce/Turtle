@@ -45,7 +45,7 @@ Exploration of SOLID principles, and Design Patterns from Gang of Four.
 ![Turtle Graphics UML](turtle.png)
 
 ## Examples
-![Star](STAR.svg)
+![Star](tests/STAR.svg)
 ```text
 N = 5
 STAR N
@@ -55,7 +55,7 @@ REPEAT N [
 ]
 ```
 
-![POLYGON](POLYGON.svg)
+![POLYGON](tests/POLYGON.svg)
 ```text
 N = 5
 POLYGON N
@@ -64,7 +64,7 @@ REPEAT N [
     TURN 360/N 
 ]
 ```
-![Spiral](SPIRAL.svg)
+![Spiral](tests/SPIRAL.svg)
 ```text
 N = 50, A = 72, S = 0.90
 SPIRAL N, A, S
