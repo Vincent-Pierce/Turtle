@@ -87,5 +87,27 @@ REPEAT N [
     TURN 180
 ]
 ```
+
+![Rossette](tests/ROSSETTE.svg)
+```
+N = 20
+R = 1
+REPEAT N [
+    FORWARD R
+    TURN 90+180/N
+    K = 1
+    REPEAT 9 [
+        L = 2*R*SIN(180*K/N)
+        FORWARD L
+        TURN 180
+        FORWARD L
+        TURN 180+180/N
+        K = K+1
+    ]
+    FORWARD R
+    TURN 180+360/N
+]
+```
+
 ## Resources 
 https://www.cs.wustl.edu/~taoju/research/TurtlesforCADRevised.pdf
