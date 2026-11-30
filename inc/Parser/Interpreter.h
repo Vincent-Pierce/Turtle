@@ -34,13 +34,18 @@ public:
         }
         parse_variables(line, variables);
 
-        if (!std::getline(file, line) || !is_supported_shape_header(line, variables)) {
-            throw std::runtime_error("Expected a POLYGON, STAR, or SPIRAL declaration in: " + filepath);
-        }
-
         if (!std::getline(file, line)) {
             throw std::runtime_error("Expected a REPEAT block in: " + filepath);
         }
+        if (is_supported_shape_header(line, variables)) {
+            if (!std::getline(file, line)) {
+                throw std::runtime_error("Expected a REPEAT block in: " + filepath);
+            }
+        } else if (!is_repeat_header(line)) {
+            throw std::runtime_error(
+                "Expected a supported shape declaration or REPEAT block in: " + filepath);
+        }
+
         std::istringstream repeatHeader(trim(line));
         std::string repeatKeyword;
         std::string repeatExpression;
@@ -216,5 +221,13 @@ private:
             foundExpression = true;
         }
         return foundExpression;
+    }
+
+    static bool is_repeat_header(const std::string& line)
+    {
+        std::istringstream header(trim(line));
+        std::string keyword;
+        header >> keyword;
+        return keyword == "REPEAT";
     }
 };

@@ -1,0 +1,9 @@
+N = 15
+REPEAT N [
+    FORWARD 1
+    TURN 102
+    FORWARD 0.41582338
+    TURN 102
+    FORWARD 1
+    TURN 180
+]

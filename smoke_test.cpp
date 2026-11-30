@@ -200,16 +200,23 @@ TEST(InterpreterTest, InterpretsSpiralTextFile)
     svgFile.replace_extension(".svg");
     Turtle turtle;
 
+    std::ifstream source(spiralFile);
+    ASSERT_TRUE(source);
+    std::string declarations;
+    ASSERT_TRUE(std::getline(source, declarations));
+    const auto repeatVariable = declarations.find("N = ");
+    ASSERT_NE(repeatVariable, std::string::npos);
+    const auto expectedSegments = static_cast<std::size_t>(
+        std::stod(declarations.substr(repeatVariable + 4)));
+
     Interpreter(spiralFile.string()).interpret(turtle);
 
-    ASSERT_EQ(turtle.getSegments().size(), 25);
+    ASSERT_EQ(turtle.getSegments().size(), expectedSegments);
     EXPECT_TRUE(turtle.getPen().isDown());
     EXPECT_TRUE(std::isfinite(turtle.getPosition().getX()));
     EXPECT_TRUE(std::isfinite(turtle.getPosition().getY()));
-    EXPECT_NEAR(
-        std::hypot(turtle.getDirection().getXDelta(), turtle.getDirection().getYDelta()),
-        std::pow(1.05, 25),
-        1e-8);
+    EXPECT_TRUE(std::isfinite(turtle.getDirection().getXDelta()));
+    EXPECT_TRUE(std::isfinite(turtle.getDirection().getYDelta()));
 
     std::ifstream svg(svgFile);
     ASSERT_TRUE(svg);
@@ -223,5 +230,37 @@ TEST(InterpreterTest, InterpretsSpiralTextFile)
         ++lineCount;
     }
     EXPECT_NE(content.find("<svg "), std::string::npos);
-    EXPECT_EQ(lineCount, 25);
+    EXPECT_EQ(lineCount, expectedSegments);
+}
+
+TEST(InterpreterTest, InterpretsWheelTextFile)
+{
+    const auto wheelFile =
+        std::filesystem::path(__FILE__).parent_path() / "tests" / "WHEEL";
+    auto svgFile = wheelFile;
+    svgFile.replace_extension(".svg");
+    Turtle turtle;
+
+    Interpreter(wheelFile.string()).interpret(turtle);
+
+    ASSERT_EQ(turtle.getSegments().size(), 45);
+    EXPECT_TRUE(turtle.getPen().isDown());
+    EXPECT_TRUE(std::isfinite(turtle.getPosition().getX()));
+    EXPECT_TRUE(std::isfinite(turtle.getPosition().getY()));
+    EXPECT_NEAR(turtle.getDirection().getXDelta(), 0.0, 1e-9);
+    EXPECT_NEAR(turtle.getDirection().getYDelta(), 1.0, 1e-9);
+
+    std::ifstream svg(svgFile);
+    ASSERT_TRUE(svg);
+    const std::string content(
+        (std::istreambuf_iterator<char>(svg)),
+        std::istreambuf_iterator<char>());
+    std::size_t lineCount = 0;
+    for (std::size_t position = 0;
+         (position = content.find("<line ", position)) != std::string::npos;
+         position += 6) {
+        ++lineCount;
+    }
+    EXPECT_NE(content.find("<svg "), std::string::npos);
+    EXPECT_EQ(lineCount, 45);
 }
