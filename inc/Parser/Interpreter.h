@@ -24,18 +24,18 @@ public:
     {
         std::ifstream file(filepath);
         if (!file) {
-            throw std::runtime_error("Unable to open polygon file: " + filepath);
+            throw std::runtime_error("Unable to open turtle drawing file: " + filepath);
         }
 
         std::unordered_map<std::string, double> variables;
         std::string line;
         if (!std::getline(file, line)) {
-            throw std::runtime_error("Polygon file is empty: " + filepath);
+            throw std::runtime_error("Turtle drawing file is empty: " + filepath);
         }
         parse_variables(line, variables);
 
         if (!std::getline(file, line) || !is_supported_shape_header(line, variables)) {
-            throw std::runtime_error("Expected a POLYGON or STAR declaration in: " + filepath);
+            throw std::runtime_error("Expected a POLYGON, STAR, or SPIRAL declaration in: " + filepath);
         }
 
         if (!std::getline(file, line)) {
@@ -198,13 +198,23 @@ private:
     {
         std::istringstream header(trim(line));
         std::string shape;
-        std::string expression;
-        std::string trailing;
-        if (!(header >> shape >> expression)
-            || (shape != "POLYGON" && shape != "STAR")
-            || (header >> trailing)) {
+        std::string expressions;
+        if (!(header >> shape)
+            || (shape != "POLYGON" && shape != "STAR" && shape != "SPIRAL")) {
             return false;
         }
-        return CommandFactory::evaluate_expression(expression, variables) > 0.0;
+        std::getline(header, expressions);
+        std::istringstream expressionList(expressions);
+        std::string expression;
+        bool foundExpression = false;
+        while (std::getline(expressionList, expression, ',')) {
+            expression = trim(expression);
+            if (expression.empty()
+                || CommandFactory::evaluate_expression(expression, variables) <= 0.0) {
+                return false;
+            }
+            foundExpression = true;
+        }
+        return foundExpression;
     }
 };

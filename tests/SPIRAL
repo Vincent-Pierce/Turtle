@@ -1,4 +1,4 @@
-N = 25, A = 15, S = 1.05
+N = 50, A = 72, S = 0.90
 SPIRAL N, A, S
 REPEAT N [
     FORWARD 1
