@@ -75,7 +75,7 @@ REPEAT N [
 ]
 ```
 
-![Wheel](tests/Wheel.svg)
+![Wheel](tests/WHEEL.svg)
 ```text
 N = 15
 REPEAT N [
