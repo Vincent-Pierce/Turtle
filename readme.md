@@ -74,5 +74,18 @@ REPEAT N [
     RESIZE S
 ]
 ```
+
+![Wheel](tests/Wheel.svg)
+```text
+N = 15
+REPEAT N [
+    FORWARD 1
+    TURN 102
+    FORWARD 0.41582338
+    TURN 102
+    FORWARD 1
+    TURN 180
+]
+```
 ## Resources 
 https://www.cs.wustl.edu/~taoju/research/TurtlesforCADRevised.pdf
