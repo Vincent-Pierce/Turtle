@@ -34,77 +34,117 @@ public:
         }
         parse_variables(line, variables);
 
-        if (!std::getline(file, line)) {
-            throw std::runtime_error("Expected a REPEAT block in: " + filepath);
-        }
-        if (is_supported_shape_header(line, variables)) {
-            if (!std::getline(file, line)) {
-                throw std::runtime_error("Expected a REPEAT block in: " + filepath);
-            }
-        } else if (!is_repeat_header(line)) {
-            throw std::runtime_error(
-                "Expected a supported shape declaration or REPEAT block in: " + filepath);
-        }
-
-        std::istringstream repeatHeader(trim(line));
-        std::string repeatKeyword;
-        std::string repeatExpression;
-        std::string openingBracket;
-        std::string trailing;
-        if (!(repeatHeader >> repeatKeyword >> repeatExpression >> openingBracket)
-            || repeatKeyword != "REPEAT" || openingBracket != "["
-            || (repeatHeader >> trailing)) {
-            throw std::runtime_error("Invalid REPEAT block header in: " + filepath);
-        }
-
-        const double repeatValue = CommandFactory::evaluate_expression(repeatExpression, variables);
-        if (repeatValue < 1.0 || std::floor(repeatValue) != repeatValue
-            || static_cast<long double>(repeatValue)
-                > static_cast<long double>(std::numeric_limits<std::size_t>::max())) {
-            throw std::runtime_error("REPEAT count must be a positive integer");
-        }
-        const auto repeatCount = static_cast<std::size_t>(repeatValue);
-
-        std::vector<std::string> commandLines;
-        bool foundClosingBracket = false;
+        std::vector<std::string> statements;
+        bool foundRepeatBlock = false;
         while (std::getline(file, line)) {
-            const std::string commandLine = trim(line);
-            if (commandLine == "]") {
-                foundClosingBracket = true;
+            if (is_supported_shape_header(line, variables)) {
+                if (!std::getline(file, line) || !is_repeat_header(line)) {
+                    throw std::runtime_error("Expected a REPEAT block in: " + filepath);
+                }
+                statements.push_back(line);
+                foundRepeatBlock = true;
                 break;
             }
-            if (!commandLine.empty()) {
-                commandLines.push_back(commandLine);
+            if (is_repeat_header(line)) {
+                statements.push_back(line);
+                foundRepeatBlock = true;
+                break;
             }
+            parse_variables(line, variables);
         }
-        if (!foundClosingBracket) {
-            throw std::runtime_error("Unterminated REPEAT block in: " + filepath);
-        }
-        if (commandLines.empty()) {
-            throw std::runtime_error("REPEAT block contains no commands");
+        if (!foundRepeatBlock) {
+            throw std::runtime_error(
+                "Expected variable declarations followed by a supported shape or REPEAT block in: "
+                + filepath);
         }
 
-        std::unique_ptr<Node> commands;
-        Node* tail = nullptr;
-        for (const std::string& commandLine : commandLines) {
-            auto node = std::make_unique<PolyNode>(
-                CommandFactory::factory_method(commandLine, variables));
-            Node* added = node.get();
-            if (!commands) {
-                commands = std::move(node);
-            } else {
-                tail->setNext(std::move(node));
-            }
-            tail = added;
+        while (std::getline(file, line)) {
+            statements.push_back(line);
         }
-        for (std::size_t repetition = 0; repetition < repeatCount; ++repetition) {
-            commands->execute(turtle);
-        }
+        execute_statements(statements, 0, statements.size(), turtle, variables);
         write_svg(turtle, svgPath.empty() ? default_svg_path() : svgPath);
     }
 
 private:
     const std::string filepath;
+
+    static void execute_statements(
+        const std::vector<std::string>& statements,
+        std::size_t begin,
+        std::size_t end,
+        Turtle& turtle,
+        std::unordered_map<std::string, double>& variables)
+    {
+        std::size_t index = begin;
+        while (index < end) {
+            const std::string statement = trim(statements[index]);
+            if (statement.empty()) {
+                ++index;
+                continue;
+            }
+            if (statement == "]") {
+                throw std::runtime_error("Unexpected closing bracket in repeat block");
+            }
+
+            if (is_repeat_header(statement)) {
+                std::istringstream header(statement);
+                std::string keyword;
+                std::string countExpression;
+                std::string openingBracket;
+                std::string trailing;
+                if (!(header >> keyword >> countExpression >> openingBracket)
+                    || keyword != "REPEAT" || openingBracket != "["
+                    || (header >> trailing)) {
+                    throw std::runtime_error("Invalid REPEAT block header: " + statement);
+                }
+
+                const double count = CommandFactory::evaluate_expression(countExpression, variables);
+                if (count < 1.0 || std::floor(count) != count
+                    || static_cast<long double>(count)
+                        > static_cast<long double>(std::numeric_limits<std::size_t>::max())) {
+                    throw std::runtime_error("REPEAT count must be a positive integer");
+                }
+
+                const std::size_t bodyStart = index + 1;
+                std::size_t depth = 1;
+                std::size_t closing = bodyStart;
+                for (; closing < end; ++closing) {
+                    const std::string nested = trim(statements[closing]);
+                    if (is_repeat_header(nested)) {
+                        ++depth;
+                    } else if (nested == "]" && --depth == 0) {
+                        break;
+                    }
+                }
+                if (closing == end) {
+                    throw std::runtime_error("Unterminated REPEAT block");
+                }
+
+                const auto repeatCount = static_cast<std::size_t>(count);
+                for (std::size_t iteration = 0; iteration < repeatCount; ++iteration) {
+                    execute_statements(statements, bodyStart, closing, turtle, variables);
+                }
+                index = closing + 1;
+                continue;
+            }
+
+            const auto equals = statement.find('=');
+            if (equals != std::string::npos) {
+                const std::string name = trim(statement.substr(0, equals));
+                const std::string expression = trim(statement.substr(equals + 1));
+                if (name.empty() || expression.empty()
+                    || !std::all_of(name.begin(), name.end(), [](unsigned char character) {
+                        return std::isalnum(character) || character == '_';
+                    })) {
+                    throw std::runtime_error("Invalid variable assignment: " + statement);
+                }
+                variables[name] = CommandFactory::evaluate_expression(expression, variables);
+            } else {
+                CommandFactory::factory_method(statement, variables)->execute(turtle);
+            }
+            ++index;
+        }
+    }
 
     std::string default_svg_path() const
     {

@@ -264,3 +264,35 @@ TEST(InterpreterTest, InterpretsWheelTextFile)
     EXPECT_NE(content.find("<svg "), std::string::npos);
     EXPECT_EQ(lineCount, 45);
 }
+
+TEST(InterpreterTest, InterpretsRossetteTextFile)
+{
+    const auto rossetteFile =
+        std::filesystem::path(__FILE__).parent_path() / "tests" / "ROSSETTE";
+    auto svgFile = rossetteFile;
+    svgFile.replace_extension(".svg");
+    Turtle turtle;
+
+    Interpreter(rossetteFile.string()).interpret(turtle);
+
+    ASSERT_EQ(turtle.getSegments().size(), 400);
+    EXPECT_TRUE(turtle.getPen().isDown());
+    EXPECT_TRUE(std::isfinite(turtle.getPosition().getX()));
+    EXPECT_TRUE(std::isfinite(turtle.getPosition().getY()));
+    EXPECT_NEAR(turtle.getDirection().getXDelta(), 0.0, 1e-9);
+    EXPECT_NEAR(turtle.getDirection().getYDelta(), 1.0, 1e-9);
+
+    std::ifstream svg(svgFile);
+    ASSERT_TRUE(svg);
+    const std::string content(
+        (std::istreambuf_iterator<char>(svg)),
+        std::istreambuf_iterator<char>());
+    std::size_t lineCount = 0;
+    for (std::size_t position = 0;
+         (position = content.find("<line ", position)) != std::string::npos;
+         position += 6) {
+        ++lineCount;
+    }
+    EXPECT_NE(content.find("<svg "), std::string::npos);
+    EXPECT_EQ(lineCount, 400);
+}
