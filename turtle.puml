@@ -54,6 +54,7 @@ package "turtle" {
     + isDown(): bool
     - is_down: bool
   }
+
 }
 
 package "command" {
@@ -92,6 +93,10 @@ package "command" {
 }
 
 package "Parser" {
+  class Canvas {
+    {static} + draw(turtle: const Turtle&, path: const string&): void
+  }
+
   class Interpreter {
     + Interpreter(filepath: const string&)
     {static} + evaluate_expression(expression: const string&, variables: const InterpreterVariables&): double
@@ -138,6 +143,7 @@ Turtle *-- Position
 Turtle *-- Direction
 Turtle *-- Pen
 Turtle *-- "0..*" Segment
+Canvas ..> Turtle : renders segments
 
 ICommand <|.. ForwardCommand
 ICommand <|.. MoveCommand
@@ -154,6 +160,7 @@ AstBlock *-- "0..*" AstNode : statements
 AstRepeat *-- AstBlock : body
 Interpreter ..> CommandFactory
 Interpreter ..> AstNode : parses
+Interpreter ..> Canvas : renders output
 AstCommand ..> CommandFactory : creates concrete command
 AstAssignment ..> Interpreter : evaluates expression
 AstRepeat ..> Interpreter : evaluates count
