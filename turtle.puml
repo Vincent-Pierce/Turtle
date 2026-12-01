@@ -12,6 +12,8 @@ package "turtle" {
     + getDirection(): const Direction&
     + getPen(): const Pen&
     + getSegments(): const vector<Segment>&
+    + save(): Memento
+    + restore(memento: const Memento&): void
     - position: Position
     - direction: Direction
     - pen: Pen
@@ -23,6 +25,13 @@ package "turtle" {
     + startY: double
     + endX: double
     + endY: double
+  }
+
+  class Memento {
+    - position: Position
+    - direction: Direction
+    - pen: Pen
+    - segments: vector<Segment>
   }
 
   class Position {
@@ -101,22 +110,42 @@ package "Parser" {
     + Interpreter(filepath: const string&)
     {static} + evaluate_expression(expression: const string&, variables: const InterpreterVariables&): double
     + parse(): unique_ptr<AstNode>
+    + run(turtle: Turtle&): AstExecutionVisitor
     + interpret(turtle: Turtle&, svgPath: const string& = {}): void
     - filepath: const string
   }
 
   abstract class AstNode {
-    + {abstract} execute(turtle: Turtle&): void
+    + {abstract} accept(visitor: AstVisitor&): void
+  }
+
+  interface AstVisitor {
+    + {abstract} visit(block: const AstBlock&): void
+    + {abstract} visit(command: const AstCommand&): void
+    + {abstract} visit(assignment: const AstAssignment&): void
+    + {abstract} visit(repeat: const AstRepeat&): void
+  }
+
+  class AstExecutionVisitor {
+    + run(root: const AstNode&): void
+    + stepForward(): bool
+    + stepBackward(): bool
+    + rewind(): void
+    + getCurrentStep(): size_t
+    + getStepCount(): size_t
+    + getHistory(): const vector<Turtle::Memento>&
+    - turtle: Turtle&
+    - history: vector<Turtle::Memento>
   }
 
   class AstBlock {
     + append(statement: unique_ptr<AstNode>): void
-    + execute(turtle: Turtle&): void
+    + accept(visitor: AstVisitor&): void
     - statements: vector<unique_ptr<AstNode>>
   }
 
   class AstCommand {
-    + execute(turtle: Turtle&): void
+    + accept(visitor: AstVisitor&): void
     - commandType: string
     - expression: string
     - variables: shared_ptr<InterpreterVariables>
@@ -124,14 +153,14 @@ package "Parser" {
   }
 
   class AstAssignment {
-    + execute(turtle: Turtle&): void
+    + accept(visitor: AstVisitor&): void
     - name: string
     - expression: string
     - variables: shared_ptr<InterpreterVariables>
   }
 
   class AstRepeat {
-    + execute(turtle: Turtle&): void
+    + accept(visitor: AstVisitor&): void
     - countExpression: string
     - body: unique_ptr<AstBlock>
     - variables: shared_ptr<InterpreterVariables>
@@ -143,6 +172,7 @@ Turtle *-- Position
 Turtle *-- Direction
 Turtle *-- Pen
 Turtle *-- "0..*" Segment
+Turtle ..> Memento : saves and restores
 Canvas ..> Turtle : renders segments
 
 ICommand <|.. ForwardCommand
@@ -156,10 +186,15 @@ AstNode <|-- AstBlock
 AstNode <|-- AstAssignment
 AstNode <|-- AstRepeat
 AstNode <|-- AstCommand
+AstVisitor <|.. AstExecutionVisitor
+AstExecutionVisitor ..> Turtle::Memento : records
+AstNode ..> AstVisitor : accepts
+AstExecutionVisitor ..> AstNode : traverses
 AstBlock *-- "0..*" AstNode : statements
 AstRepeat *-- AstBlock : body
 Interpreter ..> CommandFactory
 Interpreter ..> AstNode : parses
+Interpreter ..> AstExecutionVisitor : runs
 Interpreter ..> Canvas : renders output
 AstCommand ..> CommandFactory : creates concrete command
 AstAssignment ..> Interpreter : evaluates expression

@@ -16,24 +16,28 @@ ctest --test-dir build --output-on-failure
 
 ## Run the interpreter
 
-To run the turtle graphics interpreter with a command file (e.g. `sample.txt`):
+Build and run the Turtle Graphics CLI with an input file. By default, the SVG
+is written next to the input file with a `.svg` extension:
 
 ```sh
-build/Debug/turtle_interpreter sample.txt
+cmake --build build --target turtle_interpreter
+./build/turtle_interpreter tests/STAR
 ```
-On Linux/macOS:
+
+You can optionally provide an explicit SVG output path:
+
 ```sh
-./build/turtle_interpreter sample.txt
+./build/turtle_interpreter tests/STAR output.svg
 ```
 
 ## Generate the class diagram
-
 Install PlantUML and make its `plantuml` command available on `PATH`, then
 configure the project and build the diagram target:
 
+A script is provided in the scripts folder to generate the turtle.png corresponding to the turtle.puml.
+
 ```sh
-cmake -S . -B build
-cmake --build build --target class_diagram
+./scripts/run.sh
 ```
 
 The SVG is generated at `build/diagrams/turtle.svg` from `turtle.puml`.

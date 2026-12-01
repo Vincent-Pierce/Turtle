@@ -11,6 +11,9 @@ target_include_directories(turtle_lib INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/command
 )
 
+add_executable(turtle_interpreter src/main.cpp)
+target_link_libraries(turtle_interpreter PRIVATE turtle_lib)
+
 # Fetch GoogleTest
 include(FetchContent)
 FetchContent_Declare(

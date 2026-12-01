@@ -13,7 +13,12 @@
 #include <utility>
 #include <vector>
 
+#include "AstAssignment.h"
+#include "AstBlock.h"
+#include "AstCommand.h"
+#include "AstExecutionVisitor.h"
 #include "AstNode.h"
+#include "AstRepeat.h"
 #include "Canvas.h"
 
 class Interpreter {
@@ -202,8 +207,17 @@ public:
     void interpret(Turtle& turtle, const std::string& svgPath = {}) const
     {
         std::unique_ptr<AstNode> syntaxTree = parse();
-        syntaxTree->execute(turtle);
+        AstExecutionVisitor visitor(turtle);
+        visitor.run(*syntaxTree);
         Canvas::draw(turtle, svgPath.empty() ? default_svg_path() : svgPath);
+    }
+
+    AstExecutionVisitor run(Turtle& turtle) const
+    {
+        std::unique_ptr<AstNode> syntaxTree = parse();
+        AstExecutionVisitor visitor(turtle);
+        visitor.run(*syntaxTree);
+        return visitor;
     }
 
 private:

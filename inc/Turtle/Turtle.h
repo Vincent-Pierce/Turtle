@@ -16,6 +16,26 @@ class Turtle
             double endY;
         };
 
+        class Memento {
+        private:
+            friend class Turtle;
+
+            Memento(
+                const Position& position,
+                const Direction& direction,
+                const Pen& pen,
+                const std::vector<Segment>& segments)
+                : position(position),
+                  direction(direction),
+                  pen(pen),
+                  segments(segments) {}
+
+            Position position;
+            Direction direction;
+            Pen pen;
+            std::vector<Segment> segments;
+        };
+
         Turtle() : position(0.0, 0.0), direction(0.0, 1.0) {}
         Turtle(const Position& position, const Direction& direction) : position(position), direction(direction) {}
 
@@ -65,6 +85,14 @@ class Turtle
         const Direction& getDirection() const { return direction; }
         const Pen& getPen() const { return pen; }
         const std::vector<Segment>& getSegments() const { return segments; }
+        Memento save() const { return Memento(position, direction, pen, segments); }
+        void restore(const Memento& memento)
+        {
+            position = memento.position;
+            direction = memento.direction;
+            pen = memento.pen;
+            segments = memento.segments;
+        }
 
     private:
         Position position;

@@ -2,8 +2,10 @@
 #include <cmath>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
 #include <iterator>
 #include <stdexcept>
+#include <string>
 #include "Turtle/Turtle.h"
 #include "Parser/Interpreter.h"
 #include "ForwardCommand.h"
@@ -168,7 +170,8 @@ TEST(InterpreterTest, ParsesTextFileIntoExecutableSyntaxTree)
     ASSERT_NE(syntaxTree, nullptr);
 
     Turtle turtle;
-    syntaxTree->execute(turtle);
+    AstExecutionVisitor visitor(turtle);
+    visitor.run(*syntaxTree);
 
     EXPECT_EQ(turtle.getSegments().size(), 5);
     EXPECT_NEAR(turtle.getPosition().getX(), 0.0, 1e-9);
@@ -182,11 +185,74 @@ TEST(InterpreterTest, ParsesScaleAndForwardCommandsFromTextFile)
     auto syntaxTree = Interpreter(commandFile.string()).parse();
     Turtle turtle;
 
-    syntaxTree->execute(turtle);
+    AstExecutionVisitor visitor(turtle);
+    visitor.run(*syntaxTree);
 
     EXPECT_NEAR(turtle.getDirection().getYDelta(), 2.0, 1e-9);
     EXPECT_NEAR(turtle.getPosition().getY(), 4.0, 1e-9);
     EXPECT_EQ(turtle.getSegments().size(), 1);
+}
+
+TEST(InterpreterTest, ExecutionVisitorStepsThroughProgramAndRestoresMementos)
+{
+    const auto commandFile =
+        std::filesystem::path(__FILE__).parent_path() / "STAR";
+    const auto svgPath =
+        std::filesystem::path(__FILE__).parent_path() / "STEPPING.svg";
+
+    Turtle turtle;
+    auto visitor = Interpreter(commandFile.string()).run(turtle);
+
+    visitor.rewind();
+    EXPECT_TRUE(turtle.getSegments().empty());
+    EXPECT_NEAR(turtle.getPosition().getY(), 0.0, 1e-9);
+    EXPECT_FALSE(turtle.getPen().isDown());
+
+    std::size_t renderedLineCount = 0;
+    for (std::size_t step = 0; step < visitor.getStepCount(); ++step) {
+        const std::size_t previousSegmentCount = turtle.getSegments().size();
+        ASSERT_TRUE(visitor.stepForward());
+
+        if (turtle.getSegments().size() == previousSegmentCount) {
+            continue;
+        }
+
+        Canvas::draw(turtle, svgPath.string());
+        std::ifstream svg(svgPath);
+        ASSERT_TRUE(svg);
+        const std::string content(
+            (std::istreambuf_iterator<char>(svg)),
+            std::istreambuf_iterator<char>());
+        renderedLineCount = 0;
+        for (std::size_t position = 0;
+             (position = content.find("<line ", position)) != std::string::npos;
+             position += 6) {
+            ++renderedLineCount;
+        }
+        EXPECT_EQ(renderedLineCount, turtle.getSegments().size());
+
+        std::cout << "Drew line " << renderedLineCount
+                  << ". Open tests/STEPPING.svg to watch the turtle draw. "
+                     "Enter any keystroke, then press Enter for the next line: "
+                  << std::flush;
+        std::string input;
+        ASSERT_TRUE(std::getline(std::cin, input))
+            << "Input ended before the star drawing was complete";
+        std::cout << "Keystroke received. Drawing the next line..."
+                  << std::endl;
+    }
+
+    EXPECT_EQ(renderedLineCount, 5);
+    EXPECT_EQ(turtle.getSegments().size(), 5);
+    EXPECT_FALSE(visitor.stepForward());
+
+    while (visitor.getCurrentStep() > 0) {
+        ASSERT_TRUE(visitor.stepBackward());
+        EXPECT_EQ(turtle.getSegments().size(), (visitor.getCurrentStep() + 1) / 2);
+    }
+    EXPECT_FALSE(visitor.stepBackward());
+    EXPECT_TRUE(turtle.getSegments().empty());
+    EXPECT_FALSE(turtle.getPen().isDown());
 }
 
 TEST(InterpreterTest, InterpretsStarTextFile)
