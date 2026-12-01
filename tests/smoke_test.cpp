@@ -133,10 +133,9 @@ TEST(CommandPatternTest, ExecutingCommands)
 
 TEST(InterpreterTest, InterpretsPolygonTextFile)
 {
-    const auto polygonFile =
-        std::filesystem::path(__FILE__).parent_path() / "POLYGON";
-    auto svgFile = polygonFile;
-    svgFile.replace_extension(".svg");
+    const auto testsDirectory = std::filesystem::path(__FILE__).parent_path();
+    const auto polygonFile = testsDirectory / "POLYGON";
+    const auto svgFile = testsDirectory / "assets" / "POLYGON.svg";
     Turtle turtle;
 
     Interpreter(polygonFile.string()).interpret(turtle);
@@ -195,10 +194,10 @@ TEST(InterpreterTest, ParsesScaleAndForwardCommandsFromTextFile)
 
 TEST(InterpreterTest, ExecutionVisitorStepsThroughProgramAndRestoresMementos)
 {
-    const auto commandFile =
-        std::filesystem::path(__FILE__).parent_path() / "STAR";
+    const auto testsDirectory = std::filesystem::path(__FILE__).parent_path();
+    const auto commandFile = testsDirectory / "STAR";
     const auto svgPath =
-        std::filesystem::path(__FILE__).parent_path() / "STEPPING.svg";
+        testsDirectory / "assets" / "STEPPING.svg";
 
     Turtle turtle;
     auto visitor = Interpreter(commandFile.string()).run(turtle);
@@ -232,7 +231,7 @@ TEST(InterpreterTest, ExecutionVisitorStepsThroughProgramAndRestoresMementos)
         EXPECT_EQ(renderedLineCount, turtle.getSegments().size());
 
         std::cout << "Drew line " << renderedLineCount
-                  << ". Open tests/STEPPING.svg to watch the turtle draw. "
+                  << ". Open tests/assets/STEPPING.svg to watch the turtle draw. "
                      "Enter any keystroke, then press Enter for the next line: "
                   << std::flush;
         std::string input;
@@ -257,10 +256,9 @@ TEST(InterpreterTest, ExecutionVisitorStepsThroughProgramAndRestoresMementos)
 
 TEST(InterpreterTest, InterpretsStarTextFile)
 {
-    const auto starFile =
-        std::filesystem::path(__FILE__).parent_path() / "STAR";
-    auto svgFile = starFile;
-    svgFile.replace_extension(".svg");
+    const auto testsDirectory = std::filesystem::path(__FILE__).parent_path();
+    const auto starFile = testsDirectory / "STAR";
+    const auto svgFile = testsDirectory / "assets" / "STAR.svg";
     Turtle turtle;
 
     Interpreter(starFile.string()).interpret(turtle);
@@ -289,10 +287,9 @@ TEST(InterpreterTest, InterpretsStarTextFile)
 
 TEST(InterpreterTest, InterpretsSpiralTextFile)
 {
-    const auto spiralFile =
-        std::filesystem::path(__FILE__).parent_path() / "SPIRAL";
-    auto svgFile = spiralFile;
-    svgFile.replace_extension(".svg");
+    const auto testsDirectory = std::filesystem::path(__FILE__).parent_path();
+    const auto spiralFile = testsDirectory / "SPIRAL";
+    const auto svgFile = testsDirectory / "assets" / "SPIRAL.svg";
     Turtle turtle;
 
     std::ifstream source(spiralFile);
@@ -330,10 +327,9 @@ TEST(InterpreterTest, InterpretsSpiralTextFile)
 
 TEST(InterpreterTest, InterpretsWheelTextFile)
 {
-    const auto wheelFile =
-        std::filesystem::path(__FILE__).parent_path() / "WHEEL";
-    auto svgFile = wheelFile;
-    svgFile.replace_extension(".svg");
+    const auto testsDirectory = std::filesystem::path(__FILE__).parent_path();
+    const auto wheelFile = testsDirectory / "WHEEL";
+    const auto svgFile = testsDirectory / "assets" / "WHEEL.svg";
     Turtle turtle;
 
     Interpreter(wheelFile.string()).interpret(turtle);
@@ -362,10 +358,9 @@ TEST(InterpreterTest, InterpretsWheelTextFile)
 
 TEST(InterpreterTest, InterpretsRossetteTextFile)
 {
-    const auto rossetteFile =
-        std::filesystem::path(__FILE__).parent_path() / "ROSSETTE";
-    auto svgFile = rossetteFile;
-    svgFile.replace_extension(".svg");
+    const auto testsDirectory = std::filesystem::path(__FILE__).parent_path();
+    const auto rossetteFile = testsDirectory / "ROSSETTE";
+    const auto svgFile = testsDirectory / "assets" / "ROSSETTE.svg";
     Turtle turtle;
 
     Interpreter(rossetteFile.string()).interpret(turtle);

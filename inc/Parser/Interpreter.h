@@ -220,15 +220,16 @@ public:
         return visitor;
     }
 
-private:
-    const std::string filepath;
-
     std::string default_svg_path() const
     {
-        std::filesystem::path output(filepath);
-        output.replace_extension(".svg");
-        return output.string();
+        const std::filesystem::path input(filepath);
+        const std::filesystem::path directory =
+            input.parent_path().empty() ? std::filesystem::path(".") : input.parent_path();
+        return (directory / "assets" / (input.stem().string() + ".svg")).string();
     }
+
+private:
+    const std::string filepath;
 
     static std::string trim(const std::string& value)
     {

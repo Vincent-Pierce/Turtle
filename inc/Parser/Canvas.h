@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <stdexcept>
@@ -12,6 +13,11 @@ class Canvas {
 public:
     static void draw(const Turtle& turtle, const std::string& path)
     {
+        const std::filesystem::path outputPath(path);
+        if (!outputPath.parent_path().empty()) {
+            std::filesystem::create_directories(outputPath.parent_path());
+        }
+
         constexpr double canvasWidth = 800.0;
         constexpr double canvasHeight = 600.0;
         constexpr double margin = 24.0;
@@ -42,7 +48,7 @@ public:
         const auto canvasX = [&](double x) { return offsetX + (x - minX) * scale; };
         const auto canvasY = [&](double y) { return offsetY + (maxY - y) * scale; };
 
-        std::ofstream output(path);
+        std::ofstream output(outputPath);
         if (!output) {
             throw std::runtime_error("Unable to create SVG plot: " + path);
         }

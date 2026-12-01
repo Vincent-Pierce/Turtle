@@ -17,7 +17,8 @@ ctest --test-dir build --output-on-failure
 ## Run the interpreter
 
 Build and run the Turtle Graphics CLI with an input file. By default, the SVG
-is written next to the input file with a `.svg` extension:
+is written to the `assets` folder beside the input file. For files in `tests/`,
+that is `tests/assets/`:
 
 ```sh
 cmake --build build --target turtle_interpreter
@@ -49,7 +50,7 @@ Exploration of SOLID principles, and Design Patterns from Gang of Four.
 ![Turtle Graphics UML](turtle.png)
 
 ## Examples
-![Star](tests/STAR.svg)
+![Star](tests/assets/STAR.svg)
 ```text
 N = 5
 STAR N
@@ -59,7 +60,7 @@ REPEAT N [
 ]
 ```
 
-![POLYGON](tests/POLYGON.svg)
+![POLYGON](tests/assets/POLYGON.svg)
 ```text
 N = 5
 POLYGON N
@@ -68,7 +69,7 @@ REPEAT N [
     TURN 360/N 
 ]
 ```
-![Spiral](tests/SPIRAL.svg)
+![Spiral](tests/assets/SPIRAL.svg)
 ```text
 N = 50, A = 72, S = 0.90
 SPIRAL N, A, S
@@ -79,7 +80,7 @@ REPEAT N [
 ]
 ```
 
-![Wheel](tests/WHEEL.svg)
+![Wheel](tests/assets/WHEEL.svg)
 ```text
 N = 15
 REPEAT N [
@@ -92,7 +93,7 @@ REPEAT N [
 ]
 ```
 
-![Rossette](tests/ROSSETTE.svg)
+![Rossette](tests/assets/ROSSETTE.svg)
 ```
 N = 20
 R = 1

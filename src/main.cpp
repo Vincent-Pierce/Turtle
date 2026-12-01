@@ -25,10 +25,8 @@ int main(int argc, char* argv[])
         }
 
         std::filesystem::path outputPath =
-            argc == 3 ? std::filesystem::path(argv[2]) : inputPath;
-        if (argc != 3) {
-            outputPath.replace_extension(".svg");
-        }
+            argc == 3 ? std::filesystem::path(argv[2])
+                      : std::filesystem::path(interpreter.default_svg_path());
         std::cout << "Generated " << outputPath.string() << '\n';
     } catch (const std::exception& error) {
         std::cerr << "turtle_interpreter: " << error.what() << '\n';
