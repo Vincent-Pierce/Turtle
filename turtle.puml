@@ -87,43 +87,51 @@ package "command" {
   }
 
   class CommandFactory {
-    {static} + factory_method(line: const string&, variables: const unordered_map<string, double>&): unique_ptr<ICommand>
-    {static} + evaluate_expression(expression: const string&, variables: const unordered_map<string, double>&): double
+    {static} + factory_method(command: const string&, value: double): unique_ptr<ICommand>
   }
 }
 
 package "Parser" {
   class Interpreter {
     + Interpreter(filepath: const string&)
+    {static} + evaluate_expression(expression: const string&, variables: const InterpreterVariables&): double
+    + parse(): unique_ptr<AstNode>
     + interpret(turtle: Turtle&, svgPath: const string& = {}): void
     - filepath: const string
   }
 
-  class Node {
-    + Node()
-    + Node(cmd: unique_ptr<ICommand>, nextNode: unique_ptr<Node> = nullptr)
-    + ~Node()
+  abstract class AstNode {
+    + {abstract} execute(turtle: Turtle&): void
+  }
+
+  class AstBlock {
+    + append(statement: unique_ptr<AstNode>): void
     + execute(turtle: Turtle&): void
-    + setNext(nextNode: unique_ptr<Node>): void
-    + getNext(): Node*
-    - command: unique_ptr<ICommand>
-    - next: unique_ptr<Node>
+    - statements: vector<unique_ptr<AstNode>>
   }
 
-  class PolyNode {
-    + PolyNode()
-    + PolyNode(cmd: unique_ptr<ICommand>, next: unique_ptr<Node> = nullptr)
+  class AstCommand {
+    + execute(turtle: Turtle&): void
+    - commandType: string
+    - expression: string
+    - variables: shared_ptr<InterpreterVariables>
+    - evaluate: ExpressionEvaluator
   }
 
-  class SpiralNode {
-    + SpiralNode()
-    + SpiralNode(cmd: unique_ptr<ICommand>, next: unique_ptr<Node> = nullptr)
+  class AstAssignment {
+    + execute(turtle: Turtle&): void
+    - name: string
+    - expression: string
+    - variables: shared_ptr<InterpreterVariables>
   }
 
-  class StarNode {
-    + StarNode()
-    + StarNode(cmd: unique_ptr<ICommand>, next: unique_ptr<Node> = nullptr)
+  class AstRepeat {
+    + execute(turtle: Turtle&): void
+    - countExpression: string
+    - body: unique_ptr<AstBlock>
+    - variables: shared_ptr<InterpreterVariables>
   }
+
 }
 
 Turtle *-- Position
@@ -138,12 +146,16 @@ ICommand <|.. ResizeCommand
 CommandFactory ..> ICommand : creates
 ICommand ..> Turtle : executes on
 
-Node <|-- PolyNode
-Node <|-- SpiralNode
-Node <|-- StarNode
-Node *-- "0..1" ICommand
-Node *-- "0..1" Node : next
+AstNode <|-- AstBlock
+AstNode <|-- AstAssignment
+AstNode <|-- AstRepeat
+AstNode <|-- AstCommand
+AstBlock *-- "0..*" AstNode : statements
+AstRepeat *-- AstBlock : body
 Interpreter ..> CommandFactory
-Interpreter ..> PolyNode
+Interpreter ..> AstNode : parses
+AstCommand ..> CommandFactory : creates concrete command
+AstAssignment ..> Interpreter : evaluates expression
+AstRepeat ..> Interpreter : evaluates count
 
 @enduml

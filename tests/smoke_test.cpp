@@ -160,6 +160,35 @@ TEST(InterpreterTest, InterpretsPolygonTextFile)
     EXPECT_EQ(lineCount, 5);
 }
 
+TEST(InterpreterTest, ParsesTextFileIntoExecutableSyntaxTree)
+{
+    const auto starFile =
+        std::filesystem::path(__FILE__).parent_path() / "STAR";
+    auto syntaxTree = Interpreter(starFile.string()).parse();
+    ASSERT_NE(syntaxTree, nullptr);
+
+    Turtle turtle;
+    syntaxTree->execute(turtle);
+
+    EXPECT_EQ(turtle.getSegments().size(), 5);
+    EXPECT_NEAR(turtle.getPosition().getX(), 0.0, 1e-9);
+    EXPECT_NEAR(turtle.getPosition().getY(), 0.0, 1e-9);
+}
+
+TEST(InterpreterTest, ParsesScaleAndForwardCommandsFromTextFile)
+{
+    const auto commandFile =
+        std::filesystem::path(__FILE__).parent_path() / "interpreter_scale.txt";
+    auto syntaxTree = Interpreter(commandFile.string()).parse();
+    Turtle turtle;
+
+    syntaxTree->execute(turtle);
+
+    EXPECT_NEAR(turtle.getDirection().getYDelta(), 2.0, 1e-9);
+    EXPECT_NEAR(turtle.getPosition().getY(), 4.0, 1e-9);
+    EXPECT_EQ(turtle.getSegments().size(), 1);
+}
+
 TEST(InterpreterTest, InterpretsStarTextFile)
 {
     const auto starFile =
