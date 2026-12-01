@@ -1,77 +1,149 @@
 @startuml
-class Turtle {
-  - position: Position
-  - direction: Direction
-  - pen: Pen
-  + Turtle()
-  + Turtle(position: Position, direction: Direction)
-  + forward(steps: double)
-  + move(steps: double)
-  + turn(angle: double)
-  + resize(scale: double)
+
+package "Turtle" {
+  class Turtle {
+    + Turtle()
+    + Turtle(position: const Position&, direction: const Direction&)
+    + forward(steps: double): void
+    + move(steps: double): void
+    + turn(angle: double): void
+    + resize(scale: double): void
+    + getPosition(): const Position&
+    + getDirection(): const Direction&
+    + getPen(): const Pen&
+    + getSegments(): const vector<Segment>&
+    - position: Position
+    - direction: Direction
+    - pen: Pen
+    - segments: vector<Segment>
+  }
+
+  class Segment {
+    + startX: double
+    + startY: double
+    + endX: double
+    + endY: double
+  }
+
+  class Position {
+    + Position()
+    + Position(x: double, y: double)
+    + getX(): double
+    + getY(): double
+    + setX(new_x: double): void
+    + setY(new_y: double): void
+    - x: double
+    - y: double
+  }
+
+  class Direction {
+    + Direction()
+    + Direction(x_delta: double, y_delta: double)
+    + getXDelta(): double
+    + getYDelta(): double
+    + setXDelta(new_x_delta: double): void
+    + setYDelta(new_y_delta: double): void
+    - x_delta: double
+    - y_delta: double
+  }
+
+  class Pen {
+    + Pen()
+    + down(): void
+    + up(): void
+    + isDown(): bool
+    - is_down: bool
+  }
 }
 
-class Position {
-  - x: double
-  - y: double
-  + Position()
-  + Position(x: double, y: double)
-  + getX(): double
-  + getY(): double
+package "command" {
+  interface ICommand {
+    + ~ICommand()
+    + {abstract} execute(turtle: Turtle&): void
+  }
+
+  class ForwardCommand {
+    + ForwardCommand(steps: double)
+    + execute(turtle: Turtle&): void
+    - steps: double
+  }
+
+  class MoveCommand {
+    + MoveCommand(steps: double)
+    + execute(turtle: Turtle&): void
+    - steps: double
+  }
+
+  class TurnCommand {
+    + TurnCommand(angle: double)
+    + execute(turtle: Turtle&): void
+    - angle: double
+  }
+
+  class ResizeCommand {
+    + ResizeCommand(scale: double)
+    + execute(turtle: Turtle&): void
+    - scale: double
+  }
+
+  class CommandFactory {
+    {static} + factory_method(line: const string&, variables: const unordered_map<string, double>&): unique_ptr<ICommand>
+    {static} + evaluate_expression(expression: const string&, variables: const unordered_map<string, double>&): double
+  }
 }
 
-class Direction {
-  - x_delta: double
-  - y_delta: double
-  + Direction()
-  + Direction(x_delta: double, y_delta: double)
-  + getXDelta(): double
-  + getYDelta(): double
-}
+package "Parser" {
+  class Interpreter {
+    + Interpreter(filepath: const string&)
+    + interpret(turtle: Turtle&, svgPath: const string& = {}): void
+    - filepath: const string
+  }
 
-class Pen {
-  - is_down: bool
-  + Pen()
-  + down()
-  + up()
-  + isDown(): bool
-}
+  class Node {
+    + Node()
+    + Node(cmd: unique_ptr<ICommand>, nextNode: unique_ptr<Node> = nullptr)
+    + ~Node()
+    + execute(turtle: Turtle&): void
+    + setNext(nextNode: unique_ptr<Node>): void
+    + getNext(): Node*
+    - command: unique_ptr<ICommand>
+    - next: unique_ptr<Node>
+  }
 
-interface Command {
-  + {abstract} execute(turtle: Turtle&)
-}
+  class PolyNode {
+    + PolyNode()
+    + PolyNode(cmd: unique_ptr<ICommand>, next: unique_ptr<Node> = nullptr)
+  }
 
-class ForwardCommand {
-  - steps: double
-  + ForwardCommand(steps: double)
-  + execute(turtle: Turtle&)
-}
+  class SpiralNode {
+    + SpiralNode()
+    + SpiralNode(cmd: unique_ptr<ICommand>, next: unique_ptr<Node> = nullptr)
+  }
 
-class MoveCommand {
-  - steps: double
-  + MoveCommand(steps: double)
-  + execute(turtle: Turtle&)
+  class StarNode {
+    + StarNode()
+    + StarNode(cmd: unique_ptr<ICommand>, next: unique_ptr<Node> = nullptr)
+  }
 }
-
-class TurnCommand {
-  - angle: double
-  + TurnCommand(angle: double)
-  + execute(turtle: Turtle&)
-}
-
-class ResizeCommand {
-  - scale: double
-  + ResizeCommand(scale: double)
-  + execute(turtle: Turtle&)
-}
-
-Command <|-- ForwardCommand
-Command <|-- MoveCommand
-Command <|-- TurnCommand
-Command <|-- ResizeCommand
 
 Turtle *-- Position
 Turtle *-- Direction
 Turtle *-- Pen
+Turtle *-- "0..*" Segment
+
+ICommand <|.. ForwardCommand
+ICommand <|.. MoveCommand
+ICommand <|.. TurnCommand
+ICommand <|.. ResizeCommand
+CommandFactory ..> ICommand : creates
+ICommand ..> Turtle : executes on
+
+Node <|-- PolyNode
+Node <|-- SpiralNode
+Node <|-- StarNode
+Node *-- "0..1" ICommand
+Node *-- "0..1" Node : next
+Interpreter ..> CommandFactory
+Interpreter ..> PolyNode
 
 @enduml

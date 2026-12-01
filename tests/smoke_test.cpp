@@ -132,7 +132,7 @@ TEST(CommandPatternTest, ExecutingCommands)
 TEST(InterpreterTest, InterpretsPolygonTextFile)
 {
     const auto polygonFile =
-        std::filesystem::path(__FILE__).parent_path() / "tests" / "POLYGON";
+        std::filesystem::path(__FILE__).parent_path() / "POLYGON";
     auto svgFile = polygonFile;
     svgFile.replace_extension(".svg");
     Turtle turtle;
@@ -163,7 +163,7 @@ TEST(InterpreterTest, InterpretsPolygonTextFile)
 TEST(InterpreterTest, InterpretsStarTextFile)
 {
     const auto starFile =
-        std::filesystem::path(__FILE__).parent_path() / "tests" / "STAR";
+        std::filesystem::path(__FILE__).parent_path() / "STAR";
     auto svgFile = starFile;
     svgFile.replace_extension(".svg");
     Turtle turtle;
@@ -195,7 +195,7 @@ TEST(InterpreterTest, InterpretsStarTextFile)
 TEST(InterpreterTest, InterpretsSpiralTextFile)
 {
     const auto spiralFile =
-        std::filesystem::path(__FILE__).parent_path() / "tests" / "SPIRAL";
+        std::filesystem::path(__FILE__).parent_path() / "SPIRAL";
     auto svgFile = spiralFile;
     svgFile.replace_extension(".svg");
     Turtle turtle;
@@ -236,7 +236,7 @@ TEST(InterpreterTest, InterpretsSpiralTextFile)
 TEST(InterpreterTest, InterpretsWheelTextFile)
 {
     const auto wheelFile =
-        std::filesystem::path(__FILE__).parent_path() / "tests" / "WHEEL";
+        std::filesystem::path(__FILE__).parent_path() / "WHEEL";
     auto svgFile = wheelFile;
     svgFile.replace_extension(".svg");
     Turtle turtle;
@@ -268,7 +268,7 @@ TEST(InterpreterTest, InterpretsWheelTextFile)
 TEST(InterpreterTest, InterpretsRossetteTextFile)
 {
     const auto rossetteFile =
-        std::filesystem::path(__FILE__).parent_path() / "tests" / "ROSSETTE";
+        std::filesystem::path(__FILE__).parent_path() / "ROSSETTE";
     auto svgFile = rossetteFile;
     svgFile.replace_extension(".svg");
     Turtle turtle;
