@@ -1,6 +1,6 @@
 @startuml
 
-package "Turtle" {
+package "turtle" {
   class Turtle {
     + Turtle()
     + Turtle(position: const Position&, direction: const Direction&)
