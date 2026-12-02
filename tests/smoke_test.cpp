@@ -8,6 +8,7 @@
 #include <string>
 #include "Turtle/Turtle.h"
 #include "Parser/Interpreter.h"
+#include "Parser/AstDistanceVisitor.h"
 #include "ForwardCommand.h"
 #include "MoveCommand.h"
 #include "TurnCommand.h"
@@ -146,6 +147,12 @@ TEST(InterpreterTest, InterpretsPolygonTextFile)
     EXPECT_NEAR(turtle.getDirection().getYDelta(), 1.0, 1e-9);
     EXPECT_TRUE(turtle.getPen().isDown());
 
+    auto syntaxTree = Interpreter(polygonFile.string()).parse();
+    Turtle distanceTurtle;
+    AstDistanceVisitor distanceVisitor(distanceTurtle);
+    distanceVisitor.run(*syntaxTree);
+    EXPECT_NEAR(distanceVisitor.getTotalDistance(), 5.0, 1e-9);
+
     std::ifstream svg(svgFile);
     ASSERT_TRUE(svg);
     const std::string content(
@@ -190,6 +197,25 @@ TEST(InterpreterTest, ParsesScaleAndForwardCommandsFromTextFile)
     EXPECT_NEAR(turtle.getDirection().getYDelta(), 2.0, 1e-9);
     EXPECT_NEAR(turtle.getPosition().getY(), 4.0, 1e-9);
     EXPECT_EQ(turtle.getSegments().size(), 1);
+}
+
+TEST(InterpreterTest, DistanceVisitorCountsTravelAlongAClosedPath)
+{
+    const auto commandFile =
+        std::filesystem::path(__FILE__).parent_path() / "interpreter_distance.txt";
+    auto syntaxTree = Interpreter(commandFile.string()).parse();
+    Turtle turtle;
+    AstDistanceVisitor visitor(turtle);
+
+    visitor.run(*syntaxTree);
+
+    EXPECT_NEAR(visitor.getTotalDistance(), 8.0, 1e-9);
+    EXPECT_NEAR(turtle.getPosition().getX(), 0.0, 1e-9);
+    EXPECT_NEAR(turtle.getPosition().getY(), 0.0, 1e-9);
+    EXPECT_NEAR(turtle.getDirection().getXDelta(), 0.0, 1e-9);
+    EXPECT_NEAR(turtle.getDirection().getYDelta(), 1.0, 1e-9);
+    EXPECT_FALSE(turtle.getPen().isDown());
+    EXPECT_TRUE(turtle.getSegments().empty());
 }
 
 TEST(InterpreterTest, ExecutionVisitorStepsThroughProgramAndRestoresMementos)

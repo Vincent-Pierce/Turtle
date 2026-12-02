@@ -138,6 +138,16 @@ package "Parser" {
     - history: vector<Turtle::Memento>
   }
 
+  class AstDistanceVisitor {
+    + AstDistanceVisitor(turtle: const Turtle&)
+    + run(root: const AstNode&): void
+    + getTotalDistance(): double
+    - turtle: const Turtle&
+    - directionX: double
+    - directionY: double
+    - totalDistance: double
+  }
+
   class AstBlock {
     + append(statement: unique_ptr<AstNode>): void
     + accept(visitor: AstVisitor&): void
@@ -187,9 +197,16 @@ AstNode <|-- AstAssignment
 AstNode <|-- AstRepeat
 AstNode <|-- AstCommand
 AstVisitor <|.. AstExecutionVisitor
-AstExecutionVisitor ..> Turtle::Memento : records
+AstVisitor <|.. AstDistanceVisitor
+AstExecutionVisitor ..> Memento : records
 AstNode ..> AstVisitor : accepts
 AstExecutionVisitor ..> AstNode : traverses
+AstDistanceVisitor ..> AstNode : traverses
+AstDistanceVisitor ..> Turtle : reads initial direction
+note right of AstDistanceVisitor
+  Measures command movement and tracks direction locally;
+  does not mutate the turtle.
+end note
 AstBlock *-- "0..*" AstNode : statements
 AstRepeat *-- AstBlock : body
 Interpreter ..> CommandFactory
