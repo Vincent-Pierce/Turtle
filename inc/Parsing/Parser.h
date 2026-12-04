@@ -2,120 +2,23 @@
 
 #include <algorithm>
 #include <cctype>
-#include <cmath>
-#include <filesystem>
 #include <fstream>
 #include <memory>
 #include <sstream>
 #include <stdexcept>
 #include <string>
-#include <unordered_map>
-#include <utility>
 #include <vector>
 
 #include "AstAssignment.h"
 #include "AstBlock.h"
 #include "AstCommand.h"
-#include "AstExecutionVisitor.h"
 #include "AstNode.h"
 #include "AstRepeat.h"
-#include "Canvas.h"
+#include "Evaluator.h"
 
-class Interpreter {
+class Parser {
 public:
-    explicit Interpreter(const std::string& filepath) : filepath(filepath) {}
-
-    static double evaluate_expression(
-        const std::string& expression,
-        const InterpreterVariables& variables)
-    {
-        if (expression.empty()) {
-            throw std::invalid_argument("Empty expression");
-        }
-        std::string normalized;
-        std::copy_if(expression.begin(), expression.end(), std::back_inserter(normalized),
-            [](unsigned char character) { return !std::isspace(character); });
-        if (normalized.empty()) {
-            throw std::invalid_argument("Empty expression");
-        }
-        if (normalized != expression) {
-            return evaluate_expression(normalized, variables);
-        }
-
-        int depth = 0;
-        for (std::size_t i = expression.size(); i-- > 0;) {
-            if (expression[i] == ')') {
-                ++depth;
-            } else if (expression[i] == '(') {
-                --depth;
-            } else if (depth == 0 && (expression[i] == '+' || expression[i] == '-')
-                && i > 0 && expression[i - 1] != '+' && expression[i - 1] != '-'
-                && expression[i - 1] != '*' && expression[i - 1] != '/') {
-                return evaluate_expression(expression.substr(0, i), variables)
-                    + (expression[i] == '+' ? 1.0 : -1.0)
-                        * evaluate_expression(expression.substr(i + 1), variables);
-            }
-        }
-
-        depth = 0;
-        for (std::size_t i = expression.size(); i-- > 0;) {
-            if (expression[i] == ')') {
-                ++depth;
-            } else if (expression[i] == '(') {
-                --depth;
-            } else if (depth == 0 && (expression[i] == '*' || expression[i] == '/')) {
-                const double right = evaluate_expression(expression.substr(i + 1), variables);
-                if (expression[i] == '/') {
-                    if (right == 0.0) {
-                        throw std::invalid_argument("Division by zero in expression: " + expression);
-                    }
-                    return evaluate_expression(expression.substr(0, i), variables) / right;
-                }
-                return evaluate_expression(expression.substr(0, i), variables) * right;
-            }
-        }
-
-        if (expression.front() == '(' && expression.back() == ')') {
-            return evaluate_expression(expression.substr(1, expression.size() - 2), variables);
-        }
-
-        for (const std::string function : {"SIN", "COS", "TAN"}) {
-            if (expression.compare(0, function.size(), function) == 0
-                && expression.size() > function.size() + 2
-                && expression[function.size()] == '(' && expression.back() == ')') {
-                const double degrees = evaluate_expression(
-                    expression.substr(function.size() + 1,
-                        expression.size() - function.size() - 2),
-                    variables);
-                constexpr double pi = 3.14159265358979323846;
-                const double radians = degrees * pi / 180.0;
-                if (function == "SIN") {
-                    return std::sin(radians);
-                }
-                if (function == "COS") {
-                    return std::cos(radians);
-                }
-                return std::tan(radians);
-            }
-        }
-
-        const auto variable = variables.find(expression);
-        if (variable != variables.end()) {
-            return variable->second;
-        }
-
-        if (expression.front() == '+' || expression.front() == '-') {
-            const double value = evaluate_expression(expression.substr(1), variables);
-            return expression.front() == '-' ? -value : value;
-        }
-
-        std::size_t parsed = 0;
-        const double value = std::stod(expression, &parsed);
-        if (parsed != expression.size()) {
-            throw std::invalid_argument("Invalid expression: " + expression);
-        }
-        return value;
-    }
+    explicit Parser(const std::string& filepath) : filepath(filepath) {}
 
     std::unique_ptr<AstNode> parse() const
     {
@@ -163,7 +66,7 @@ public:
                 AstBlock* bodyPointer = body.get();
                 blocks.back()->append(
                     std::make_unique<AstRepeat>(
-                        repeat, std::move(body), variables, &Interpreter::evaluate_expression));
+                        repeat, std::move(body), variables, &Evaluator::evaluate_expression));
                 blocks.push_back(bodyPointer);
                 continue;
             }
@@ -189,7 +92,7 @@ public:
                 normalizedKeyword,
                 expression,
                 variables,
-                &Interpreter::evaluate_expression));
+                &Evaluator::evaluate_expression));
         }
 
         if (file.bad()) {
@@ -202,30 +105,6 @@ public:
             throw parse_error(lineNumber, "Unterminated REPEAT block");
         }
         return root;
-    }
-
-    void interpret(Turtle& turtle, const std::string& svgPath = {}) const
-    {
-        std::unique_ptr<AstNode> syntaxTree = parse();
-        AstExecutionVisitor visitor(turtle);
-        visitor.run(*syntaxTree);
-        Canvas::draw(turtle, svgPath.empty() ? default_svg_path() : svgPath);
-    }
-
-    AstExecutionVisitor run(Turtle& turtle) const
-    {
-        std::unique_ptr<AstNode> syntaxTree = parse();
-        AstExecutionVisitor visitor(turtle);
-        visitor.run(*syntaxTree);
-        return visitor;
-    }
-
-    std::string default_svg_path() const
-    {
-        const std::filesystem::path input(filepath);
-        const std::filesystem::path directory =
-            input.parent_path().empty() ? std::filesystem::path(".") : input.parent_path();
-        return (directory / "assets" / (input.stem().string() + ".svg")).string();
     }
 
 private:
@@ -298,8 +177,7 @@ private:
                 throw parse_error(lineNumber, "Invalid variable assignment: " + assignment);
             }
             block.append(std::make_unique<AstAssignment>(
-                name, expression, variables, &Interpreter::evaluate_expression));
+                name, expression, variables, &Evaluator::evaluate_expression));
         }
     }
-
 };

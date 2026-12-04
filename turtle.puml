@@ -101,7 +101,7 @@ package "command" {
   }
 }
 
-package "Parser" {
+package "Parsing" {
   class Canvas {
     {static} + draw(turtle: const Turtle&, path: const string&): void
   }
@@ -112,8 +112,31 @@ package "Parser" {
     + parse(): unique_ptr<AstNode>
     + run(turtle: Turtle&): AstExecutionVisitor
     + interpret(turtle: Turtle&, svgPath: const string& = {}): void
+    + default_svg_path(): string
     - filepath: const string
   }
+
+  note right of Interpreter
+    Facade entry point for parsing,
+    execution, and rendering.
+  end note
+
+  class Parser {
+    + Parser(filepath: const string&)
+    + parse(): unique_ptr<AstNode>
+    - filepath: const string
+  }
+
+  class Client {
+    + run(syntaxTree: const AstNode&, turtle: Turtle&): AstExecutionVisitor
+  }
+
+  class Evaluator {
+    {static} + evaluate_expression(expression: const string&, variables: const InterpreterVariables&): double
+  }
+
+  class InterpreterVariables <<type>>
+  class ExpressionEvaluator <<type>>
 
   abstract class AstNode {
     + {abstract} accept(visitor: AstVisitor&): void
@@ -167,6 +190,7 @@ package "Parser" {
     - name: string
     - expression: string
     - variables: shared_ptr<InterpreterVariables>
+    - evaluate: ExpressionEvaluator
   }
 
   class AstRepeat {
@@ -174,6 +198,7 @@ package "Parser" {
     - countExpression: string
     - body: unique_ptr<AstBlock>
     - variables: shared_ptr<InterpreterVariables>
+    - evaluate: ExpressionEvaluator
   }
 
 }
@@ -209,12 +234,21 @@ note right of AstDistanceVisitor
 end note
 AstBlock *-- "0..*" AstNode : statements
 AstRepeat *-- AstBlock : body
-Interpreter ..> CommandFactory
-Interpreter ..> AstNode : parses
-Interpreter ..> AstExecutionVisitor : runs
+Interpreter ..> Parser : parses
+Interpreter ..> Client : delegates execution
+Interpreter ..> Evaluator : forwards expression API
 Interpreter ..> Canvas : renders output
-AstCommand ..> CommandFactory : creates concrete command
-AstAssignment ..> Interpreter : evaluates expression
-AstRepeat ..> Interpreter : evaluates count
+Parser ..> AstNode : constructs syntax tree
+Parser ..> Evaluator : binds expression evaluator
+Client ..> AstExecutionVisitor : creates and runs
+Client ..> AstNode : executes
+AstExecutionVisitor ..> CommandFactory : creates concrete commands
+AstCommand ..> ExpressionEvaluator : stores callback
+AstAssignment ..> ExpressionEvaluator : stores callback
+AstRepeat ..> ExpressionEvaluator : stores callback
+AstCommand ..> InterpreterVariables : shares variables
+AstAssignment ..> InterpreterVariables : shares variables
+AstRepeat ..> InterpreterVariables : shares variables
+Evaluator ..> InterpreterVariables : reads variables
 
 @enduml

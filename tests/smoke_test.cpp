@@ -6,9 +6,12 @@
 #include <iterator>
 #include <stdexcept>
 #include <string>
+#include <vector>
 #include "Turtle/Turtle.h"
-#include "Parser/Interpreter.h"
-#include "Parser/AstDistanceVisitor.h"
+#include "Parsing/Interpreter.h"
+#include "Parsing/Parser.h"
+#include "Parsing/Client.h"
+#include "Parsing/AstDistanceVisitor.h"
 #include "ForwardCommand.h"
 #include "MoveCommand.h"
 #include "TurnCommand.h"
@@ -172,12 +175,11 @@ TEST(InterpreterTest, ParsesTextFileIntoExecutableSyntaxTree)
 {
     const auto starFile =
         std::filesystem::path(__FILE__).parent_path() / "STAR";
-    auto syntaxTree = Interpreter(starFile.string()).parse();
+    auto syntaxTree = Parser(starFile.string()).parse();
     ASSERT_NE(syntaxTree, nullptr);
 
     Turtle turtle;
-    AstExecutionVisitor visitor(turtle);
-    visitor.run(*syntaxTree);
+    auto visitor = Client().run(*syntaxTree, turtle);
 
     EXPECT_EQ(turtle.getSegments().size(), 5);
     EXPECT_NEAR(turtle.getPosition().getX(), 0.0, 1e-9);
@@ -221,7 +223,7 @@ TEST(InterpreterTest, DistanceVisitorCountsTravelAlongAClosedPath)
 TEST(InterpreterTest, ExecutionVisitorStepsThroughProgramAndRestoresMementos)
 {
     const auto testsDirectory = std::filesystem::path(__FILE__).parent_path();
-    const auto commandFile = testsDirectory / "STAR";
+    const auto commandFile = testsDirectory / "STEPPING.txt";
     const auto svgPath =
         testsDirectory / "assets" / "STEPPING.svg";
 
@@ -233,10 +235,12 @@ TEST(InterpreterTest, ExecutionVisitorStepsThroughProgramAndRestoresMementos)
     EXPECT_NEAR(turtle.getPosition().getY(), 0.0, 1e-9);
     EXPECT_FALSE(turtle.getPen().isDown());
 
+    std::vector<std::size_t> segmentCounts{turtle.getSegments().size()};
     std::size_t renderedLineCount = 0;
     for (std::size_t step = 0; step < visitor.getStepCount(); ++step) {
         const std::size_t previousSegmentCount = turtle.getSegments().size();
         ASSERT_TRUE(visitor.stepForward());
+        segmentCounts.push_back(turtle.getSegments().size());
 
         if (turtle.getSegments().size() == previousSegmentCount) {
             continue;
@@ -272,8 +276,10 @@ TEST(InterpreterTest, ExecutionVisitorStepsThroughProgramAndRestoresMementos)
     EXPECT_FALSE(visitor.stepForward());
 
     while (visitor.getCurrentStep() > 0) {
+        const std::size_t expectedSegments =
+            segmentCounts[visitor.getCurrentStep() - 1];
         ASSERT_TRUE(visitor.stepBackward());
-        EXPECT_EQ(turtle.getSegments().size(), (visitor.getCurrentStep() + 1) / 2);
+        EXPECT_EQ(turtle.getSegments().size(), expectedSegments);
     }
     EXPECT_FALSE(visitor.stepBackward());
     EXPECT_TRUE(turtle.getSegments().empty());
