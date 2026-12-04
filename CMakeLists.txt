@@ -30,6 +30,7 @@ add_executable(smoke_test tests/smoke_test.cpp)
 target_link_libraries(smoke_test PRIVATE
     turtle_lib
     gtest_main
+  gmock
 )
 include(GoogleTest)
 gtest_discover_tests(smoke_test)

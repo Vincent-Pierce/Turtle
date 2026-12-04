@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <gmock/gmock.h>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -8,6 +9,7 @@
 #include <string>
 #include <vector>
 #include "Turtle/Turtle.h"
+#include "MockTurtle.h"
 #include "Parsing/Interpreter.h"
 #include "Parsing/Parser.h"
 #include "Parsing/Client.h"
@@ -184,6 +186,30 @@ TEST(InterpreterTest, ParsesTextFileIntoExecutableSyntaxTree)
     EXPECT_EQ(turtle.getSegments().size(), 5);
     EXPECT_NEAR(turtle.getPosition().getX(), 0.0, 1e-9);
     EXPECT_NEAR(turtle.getPosition().getY(), 0.0, 1e-9);
+}
+
+TEST(InterpreterTest, ExecutionVisitorUsesMockTurtleWithoutRendering)
+{
+    const auto commandFile =
+        std::filesystem::path(__FILE__).parent_path() / "STEPPING.txt";
+    auto syntaxTree = Parser(commandFile.string()).parse();
+    testing::NiceMock<MockTurtle> turtle;
+    constexpr double pi = 3.14159265358979323846;
+
+    EXPECT_CALL(turtle, forward(1.0)).Times(5);
+    EXPECT_CALL(turtle, move(1.0)).Times(10);
+    EXPECT_CALL(turtle, turn(testing::DoubleNear(pi / 2.0, 1e-9))).Times(10);
+    EXPECT_CALL(turtle, turn(testing::DoubleNear(pi, 1e-9))).Times(5);
+
+    const auto visitor = Client().run(*syntaxTree, turtle);
+
+    EXPECT_EQ(visitor.getStepCount(), 30);
+    EXPECT_EQ(turtle.getSegments().size(), 5);
+    EXPECT_NEAR(turtle.getPosition().getX(), -5.0, 1e-9);
+    EXPECT_NEAR(turtle.getPosition().getY(), 0.0, 1e-9);
+    EXPECT_NEAR(turtle.getDirection().getXDelta(), 0.0, 1e-9);
+    EXPECT_NEAR(turtle.getDirection().getYDelta(), 1.0, 1e-9);
+    EXPECT_FALSE(turtle.getPen().isDown());
 }
 
 TEST(InterpreterTest, ParsesScaleAndForwardCommandsFromTextFile)

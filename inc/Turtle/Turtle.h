@@ -13,10 +13,12 @@ class Turtle
         using Segment = turtle::Segment;
         using Memento = turtle::Memento;
 
+        virtual ~Turtle() = default;
+
         Turtle() : position(0.0, 0.0), direction(0.0, 1.0) {}
         Turtle(const Position& position, const Direction& direction) : position(position), direction(direction) {}
 
-        void forward(double steps)
+        virtual void forward(double steps)
         {
             if (steps < 0.0) { // Contract: steps must be positive
                 throw std::invalid_argument("Steps must be positive");
@@ -29,7 +31,7 @@ class Turtle
             segments.push_back({startX, startY, position.getX(), position.getY()});
         }
 
-        void move(double steps)
+        virtual void move(double steps)
         {
             if (steps < 0.0) { // Contract: steps must be positive
                 throw std::invalid_argument("Steps must be positive");
@@ -39,7 +41,7 @@ class Turtle
             position.setY(position.getY() + direction.getYDelta() * steps);
         }
 
-        void turn(double angle)
+        virtual void turn(double angle)
         {
             double current_x = direction.getXDelta();
             double current_y = direction.getYDelta();
@@ -49,7 +51,7 @@ class Turtle
             direction.setYDelta(new_y);
         }
 
-        void resize(double scale)
+        virtual void resize(double scale)
         {
             if (scale <= 0.0) { // Contract: scale must be positive
                 throw std::invalid_argument("Scale must be positive");
@@ -62,8 +64,8 @@ class Turtle
         const Direction& getDirection() const { return direction; }
         const Pen& getPen() const { return pen; }
         const std::vector<Segment>& getSegments() const { return segments; }
-        Memento save() const { return Memento(position, direction, pen, segments); }
-        void restore(const Memento& memento)
+        virtual Memento save() const { return Memento(position, direction, pen, segments); }
+        virtual void restore(const Memento& memento)
         {
             position = memento.position;
             direction = memento.direction;
