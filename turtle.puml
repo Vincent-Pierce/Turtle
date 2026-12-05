@@ -1,5 +1,23 @@
 @startuml
 
+package "application" {
+  class main <<function>> {
+    + main(argc: int, argv: char**): int
+  }
+
+  class CLI11_Precompiled {
+    + CLI11_COMPILE
+  }
+
+  note right of main
+    CLI options:
+    input: required Turtle program file
+    --distance: print total travel distance
+    --step: step through drawing commands
+    -o/--output: explicit SVG path
+  end note
+}
+
 package "turtle" {
   class Turtle {
     + Turtle()
@@ -202,6 +220,13 @@ package "Parsing" {
   }
 
 }
+
+main ..> CLI11_Precompiled : links when CLI11_PRECOMPILED=ON
+main ..> Interpreter : executes or parses
+main ..> AstDistanceVisitor : measures --distance
+main ..> AstExecutionVisitor : steps --step
+main ..> Canvas : renders each step or final SVG
+main ..> Turtle : owns execution state
 
 Turtle *-- Position
 Turtle *-- Direction

@@ -20,9 +20,14 @@ Build and run the Turtle Graphics CLI with an input file. By default, the SVG
 is written to the `assets` folder beside the input file. For files in `tests/`,
 that is `tests/assets/`:
 
+Using the CLI11 framework argument parsing is addded. To run and build the program see examples below
+
 ```sh
 cmake --build build --target turtle_interpreter
 ./build/turtle_interpreter tests/STAR
+./build/turtle_interpreter tests/SPIRAL --distance
+./build/turtle_interpreter tests/WHEEL --step
+./build/turtle_interpreter tests/POLYGON --output POLYGON.svg
 ```
 
 You can optionally provide an explicit SVG output path:

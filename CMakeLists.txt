@@ -4,12 +4,24 @@ project(TurtleGraphics LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+option(CLI11_PRECOMPILED "Build CLI11 as a precompiled static library" OFF)
+
+if(CLI11_PRECOMPILED)
+  add_library(cli11 STATIC src/cli11.cpp)
+  target_include_directories(cli11 PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/inc)
+  target_compile_definitions(cli11 PUBLIC CLI11_COMPILE)
+endif()
+
 # Define our library target (interface since it is header-only)
 add_library(turtle_lib INTERFACE)
 target_include_directories(turtle_lib INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/inc
     ${CMAKE_CURRENT_SOURCE_DIR}/inc/command
 )
+
+if(CLI11_PRECOMPILED)
+  target_link_libraries(turtle_lib INTERFACE cli11)
+endif()
 
 add_executable(turtle_interpreter src/main.cpp)
 target_link_libraries(turtle_interpreter PRIVATE turtle_lib)

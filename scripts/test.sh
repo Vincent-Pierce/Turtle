@@ -2,7 +2,7 @@
 set -eu
 
 # Generate build files and run tests
-cmake -S . -B build
+cmake -S . -B build -DCLI11_PRECOMPILED=ON
 cmake --build build
 
 # Run this interactive test directly so prompts and acknowledgments appear live.
